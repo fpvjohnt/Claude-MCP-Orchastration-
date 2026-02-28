@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Technician Matching - APTech ML{% endblock %}
+
+{% block content %}
+<h1 class="page-title"><i class="bi bi-people me-2"></i>Technician Matching</h1>
+<p class="text-muted mb-4">Optimal technician assignment recommendations</p>
+
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">Top Performers</div>
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Technician</th>
+                            <th>Score</th>
+                            <th>Avg MTTR</th>
+                            <th>Tickets</th>
+                            <th>Primary Category</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in top_performers %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><strong>{{ row.technician }}</strong></td>
+                            <td>
+                                <span class="badge bg-primary">{{ "%.2f"|format(row.performance_score) if row.performance_score else 'N/A' }}</span>
+                            </td>
+                            <td>{{ "%.0f"|format(row.avg_mttr) if row.avg_mttr else 'N/A' }}h</td>
+                            <td>{{ row.total_tickets|int if row.total_tickets else 'N/A' }}</td>
+                            <td>
+                                <span class="badge bg-secondary">{{ row.primary_category or 'N/A' }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Category Experts</div>
+            <div class="card-body">
+                {% for expert in experts %}
+                <div class="mb-3 p-3 bg-light rounded">
+                    <div class="fw-bold text-primary">{{ expert.category }}</div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span>{{ expert.technician }}</span>
+                        <span class="badge bg-success">{{ expert.tickets|int }} tickets</span>
+                    </div>
+                    <small class="text-muted">Avg MTTR: {{ "%.0f"|format(expert.avg_mttr) if expert.avg_mttr else 'N/A' }}h</small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

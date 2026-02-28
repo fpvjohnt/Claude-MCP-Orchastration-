@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}APTech ML Dashboard{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #22c55e;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-color: #1e293b;
+        }
+        body {
+            background-color: #f1f5f9;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 260px;
+            background: linear-gradient(180deg, var(--dark-color) 0%, #0f172a 100%);
+            padding: 20px;
+            z-index: 1000;
+        }
+        .sidebar .brand {
+            color: white;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.7);
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            transition: all 0.2s;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255,255,255,0.1);
+        }
+        .sidebar .nav-link i {
+            margin-right: 10px;
+            font-size: 1.1rem;
+        }
+        .main-content {
+            margin-left: 260px;
+            padding: 30px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        .stat-card .icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--dark-color);
+        }
+        .stat-card .label {
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 20px;
+            font-weight: 600;
+        }
+        .table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--secondary-color);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+        .badge-high { background: var(--danger-color); }
+        .badge-medium { background: var(--warning-color); }
+        .badge-low { background: var(--success-color); }
+        .page-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin-bottom: 25px;
+        }
+        .model-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .model-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .model-card .icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+        .model-card h5 {
+            color: var(--dark-color);
+            margin-bottom: 8px;
+        }
+        .model-card p {
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="brand">
+            <i class="bi bi-cpu"></i> APTech ML
+        </div>
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/">
+                    <i class="bi bi-grid-1x2"></i> Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/forecast' %}active{% endif %}" href="/forecast">
+                    <i class="bi bi-graph-up"></i> Incident Forecast
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/mttr' %}active{% endif %}" href="/mttr">
+                    <i class="bi bi-stopwatch"></i> MTTR Analysis
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/csat' %}active{% endif %}" href="/csat">
+                    <i class="bi bi-star"></i> CSAT Prediction
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/sla' %}active{% endif %}" href="/sla">
+                    <i class="bi bi-exclamation-triangle"></i> SLA Breach
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/workload' %}active{% endif %}" href="/workload">
+                    <i class="bi bi-bar-chart"></i> Workload Balance
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/classification' %}active{% endif %}" href="/classification">
+                    <i class="bi bi-tags"></i> Classification
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/technicians' %}active{% endif %}" href="/technicians">
+                    <i class="bi bi-people"></i> Tech Matching
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/locations' %}active{% endif %}" href="/locations">
+                    <i class="bi bi-geo-alt"></i> Location Risk
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/jira' %}active{% endif %}" href="/jira" style="background: rgba(99,102,241,0.2); border: 1px solid rgba(99,102,241,0.3);">
+                    <i class="bi bi-link-45deg"></i> Jira Correlation
+                </a>
+            </li>
+            <li class="nav-item mt-4">
+                <a class="nav-link {% if request.path == '/update-models' %}active{% endif %}" href="/update-models" style="background: rgba(34,197,94,0.2); border: 1px solid rgba(34,197,94,0.3);">
+                    <i class="bi bi-arrow-repeat"></i> Update Models
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

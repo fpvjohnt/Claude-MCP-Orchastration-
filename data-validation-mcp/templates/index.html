@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APTech Analytics Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+        
+        .card p {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-download {
+            background: #48bb78;
+            margin-left: 10px;
+        }
+        
+        .btn-download:hover {
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+        }
+        
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+        
+        .status.running {
+            background: #bee3f8;
+            color: #2c5282;
+            display: block;
+        }
+        
+        .status.success {
+            background: #c6f6d5;
+            color: #22543d;
+            display: block;
+        }
+        
+        .status.error {
+            background: #fed7d7;
+            color: #742a2a;
+            display: block;
+        }
+        
+        .summary {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .summary.visible {
+            display: block;
+        }
+        
+        .summary h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .summary-item {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .summary-item .label {
+            font-size: 0.9em;
+            color: #718096;
+            margin-bottom: 5px;
+        }
+        
+        .summary-item .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        .table-container {
+            margin-top: 20px;
+            max-height: 500px;
+            overflow: auto;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .table-container.visible {
+            display: block;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        th {
+            background: #4a5568;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        tr:hover {
+            background: #f7fafc;
+        }
+        
+        .risk-HIGH {
+            background: #fed7d7;
+            color: #742a2a;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .risk-MEDIUM {
+            background: #feebc8;
+            color: #7c2d12;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .risk-LOW {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 APTech Analytics Dashboard</h1>
+            <p>Incident Forecasting & Store Risk Analysis</p>
+        </div>
+        
+        <div class="cards">
+            <!-- Forecast Model Card -->
+            <div class="card">
+                <h2>📊 Incident Forecasting</h2>
+                <p>Predict APTech incidents for the next 7, 14, and 30 days based on historical patterns.</p>
+                
+                <button class="btn" id="runForecast" onclick="runForecast()">Run Forecast Model</button>
+                <button class="btn btn-download" id="downloadForecast" onclick="downloadForecast()" style="display:none;">Download CSV</button>
+                
+                <div class="status" id="forecastStatus"></div>
+                
+                <div class="summary" id="forecastSummary">
+                    <h3>Forecast Results</h3>
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <div class="label">Next 7 Days</div>
+                            <div class="value" id="forecast7d">-</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="label">Next 14 Days</div>
+                            <div class="value" id="forecast14d">-</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="label">Next 30 Days</div>
+                            <div class="value" id="forecast30d">-</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="table-container" id="forecastTable"></div>
+            </div>
+            
+            <!-- Store Risk Model Card -->
+            <div class="card">
+                <h2>⚠️ Store Risk Analysis</h2>
+                <p>Identify stores with the highest incident risk and generate action recommendations.</p>
+                
+                <button class="btn" id="runStoreRisk" onclick="runStoreRisk()">Run Store Risk Model</button>
+                <button class="btn btn-download" id="downloadStoreRisk" onclick="downloadStoreRisk()" style="display:none;">Download CSV</button>
+                
+                <div class="status" id="storeRiskStatus"></div>
+                
+                <div class="summary" id="storeRiskSummary">
+                    <h3>Risk Distribution</h3>
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <div class="label">Total Stores</div>
+                            <div class="value" id="totalStores">-</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="label">HIGH Risk</div>
+                            <div class="value" id="highRisk" style="color: #e53e3e;">-</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="label">MEDIUM Risk</div>
+                            <div class="value" id="mediumRisk" style="color: #dd6b20;">-</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="label">LOW Risk</div>
+                            <div class="value" id="lowRisk" style="color: #38a169;">-</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="table-container" id="storeRiskTable"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let forecastInterval, storeRiskInterval;
+        
+        function runForecast() {
+            const btn = document.getElementById('runForecast');
+            const status = document.getElementById('forecastStatus');
+            
+            btn.disabled = true;
+            status.className = 'status running';
+            status.innerHTML = '<span class="spinner"></span>Running forecast model... This may take 1-2 minutes.';
+            
+            fetch('/api/run-forecast', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    // Poll for results
+                    forecastInterval = setInterval(checkForecastStatus, 2000);
+                })
+                .catch(error => {
+                    status.className = 'status error';
+                    status.textContent = 'Error: ' + error.message;
+                    btn.disabled = false;
+                });
+        }
+        
+        function checkForecastStatus() {
+            fetch('/api/forecast-status')
+                .then(response => response.json())
+                .then(result => {
+                    const status = document.getElementById('forecastStatus');
+                    const btn = document.getElementById('runForecast');
+                    
+                    if (!result.running) {
+                        clearInterval(forecastInterval);
+                        btn.disabled = false;
+                        
+                        if (result.error) {
+                            status.className = 'status error';
+                            status.textContent = 'Error: ' + result.error;
+                        } else if (result.data) {
+                            status.className = 'status success';
+                            status.textContent = '✓ Forecast completed successfully!';
+                            displayForecastResults(result.data);
+                            document.getElementById('downloadForecast').style.display = 'inline-block';
+                        }
+                    }
+                });
+        }
+        
+        function displayForecastResults(data) {
+            const summary = data.summary;
+            document.getElementById('forecast7d').textContent = Math.round(summary.next_7_days);
+            document.getElementById('forecast14d').textContent = Math.round(summary.next_14_days);
+            document.getElementById('forecast30d').textContent = Math.round(summary.next_30_days);
+            document.getElementById('forecastSummary').classList.add('visible');
+            
+            // Show first 14 days in table
+            const tableDiv = document.getElementById('forecastTable');
+            let html = '<table><thead><tr><th>Date</th><th>Predicted Total</th><th>Hardware</th><th>Software</th><th>Confidence</th></tr></thead><tbody>';
+            
+            data.data.slice(0, 14).forEach(row => {
+                html += `<tr>
+                    <td>${row.prediction_date}</td>
+                    <td><strong>${row.predicted_total}</strong></td>
+                    <td>${row.predicted_hardware}</td>
+                    <td>${row.predicted_software}</td>
+                    <td>${row.confidence}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+            tableDiv.innerHTML = html;
+            tableDiv.classList.add('visible');
+        }
+        
+        function runStoreRisk() {
+            const btn = document.getElementById('runStoreRisk');
+            const status = document.getElementById('storeRiskStatus');
+            
+            btn.disabled = true;
+            status.className = 'status running';
+            status.innerHTML = '<span class="spinner"></span>Running store risk analysis... This may take 1-2 minutes.';
+            
+            fetch('/api/run-store-risk', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    // Poll for results
+                    storeRiskInterval = setInterval(checkStoreRiskStatus, 2000);
+                })
+                .catch(error => {
+                    status.className = 'status error';
+                    status.textContent = 'Error: ' + error.message;
+                    btn.disabled = false;
+                });
+        }
+        
+        function checkStoreRiskStatus() {
+            fetch('/api/store-risk-status')
+                .then(response => response.json())
+                .then(result => {
+                    const status = document.getElementById('storeRiskStatus');
+                    const btn = document.getElementById('runStoreRisk');
+                    
+                    if (!result.running) {
+                        clearInterval(storeRiskInterval);
+                        btn.disabled = false;
+                        
+                        if (result.error) {
+                            status.className = 'status error';
+                            status.textContent = 'Error: ' + result.error;
+                        } else if (result.data) {
+                            status.className = 'status success';
+                            status.textContent = '✓ Store risk analysis completed successfully!';
+                            displayStoreRiskResults(result.data);
+                            document.getElementById('downloadStoreRisk').style.display = 'inline-block';
+                        }
+                    }
+                });
+        }
+        
+        function displayStoreRiskResults(data) {
+            const summary = data.summary;
+            document.getElementById('totalStores').textContent = summary.total_stores;
+            document.getElementById('highRisk').textContent = summary.high_risk;
+            document.getElementById('mediumRisk').textContent = summary.medium_risk;
+            document.getElementById('lowRisk').textContent = summary.low_risk;
+            document.getElementById('storeRiskSummary').classList.add('visible');
+            
+            // Show top 20 stores in table
+            const tableDiv = document.getElementById('storeRiskTable');
+            let html = '<table><thead><tr><th>Rank</th><th>Store</th><th>Risk Score</th><th>Category</th><th>Total Incidents</th><th>Open</th><th>Primary Issue</th></tr></thead><tbody>';
+            
+            data.data.slice(0, 20).forEach((row, index) => {
+                html += `<tr>
+                    <td><strong>${index + 1}</strong></td>
+                    <td>${row.store_number} - ${row.store_name}</td>
+                    <td><strong>${row.risk_score}</strong></td>
+                    <td><span class="risk-${row.risk_category}">${row.risk_category}</span></td>
+                    <td>${row.total_incidents}</td>
+                    <td>${row.open_incidents}</td>
+                    <td>${row.primary_issue}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+            tableDiv.innerHTML = html;
+            tableDiv.classList.add('visible');
+        }
+        
+        function downloadForecast() {
+            window.location.href = '/api/download-forecast';
+        }
+        
+        function downloadStoreRisk() {
+            window.location.href = '/api/download-store-risk';
+        }
+    </script>
+</body>
+</html>

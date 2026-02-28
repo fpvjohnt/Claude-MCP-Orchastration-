@@ -1,0 +1,25 @@
+# Scala/Spark MCP Server Dependencies
+
+# MCP Protocol
+mcp>=1.0.0
+
+# Apache Spark
+pyspark>=3.5.0
+
+# Data Processing
+pandas>=2.0.0
+pyarrow>=14.0.0  # For better Spark <-> Pandas interop
+numpy>=1.24.0
+
+# Optional: Delta Lake support
+# delta-spark>=3.0.0
+
+# Optional: Apache Iceberg support  
+# pyiceberg>=0.5.0
+
+# Monitoring and Utilities
+psutil>=5.9.0
+
+# Logging
+python-json-logger>=2.0.0
+flask>=3.0.0

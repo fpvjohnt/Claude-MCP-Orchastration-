@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Location Risk - APTech ML{% endblock %}
+
+{% block content %}
+<h1 class="page-title"><i class="bi bi-geo-alt me-2"></i>Location Risk Scoring</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="value text-danger">{{ stats.high_risk }}</div>
+            <div class="label">High Risk Locations</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="value">{{ stats.total }}</div>
+            <div class="label">Total Locations Scored</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h6 class="card-title">Risk Distribution</h6>
+                {% for cat, count in risk_dist.items() %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="badge {% if cat == 'High' %}bg-danger{% elif cat == 'Medium' %}bg-warning{% else %}bg-success{% endif %}">{{ cat }}</span>
+                    <span>{{ count }} locations</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Top 15 High Risk Locations</div>
+    <div class="card-body">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Location</th>
+                    <th>Risk Score</th>
+                    <th>Risk Level</th>
+                    <th>Incidents</th>
+                    <th>Avg MTTR</th>
+                    <th>SLA Breach</th>
+                    <th>Primary Issue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in high_risk %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ row.location }}</strong></td>
+                    <td>
+                        <div class="progress" style="width: 80px; height: 20px;">
+                            <div class="progress-bar bg-danger" style="width: {{ row.risk_score * 100 }}%">
+                                {{ "%.2f"|format(row.risk_score) }}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge {% if row.risk_category == 'High' %}bg-danger{% elif row.risk_category == 'Medium' %}bg-warning{% else %}bg-success{% endif %}">
+                            {{ row.risk_category }}
+                        </span>
+                    </td>
+                    <td>{{ row.total_incidents|int }}</td>
+                    <td>{{ "%.0f"|format(row.avg_mttr) if row.avg_mttr else 'N/A' }}h</td>
+                    <td>
+                        <span class="{% if row.sla_breach_rate > 0.7 %}text-danger{% elif row.sla_breach_rate > 0.5 %}text-warning{% else %}text-success{% endif %}">
+                            {{ "%.0f"|format(row.sla_breach_rate * 100) if row.sla_breach_rate else 0 }}%
+                        </span>
+                    </td>
+                    <td><span class="badge bg-secondary">{{ row.primary_category or 'N/A' }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

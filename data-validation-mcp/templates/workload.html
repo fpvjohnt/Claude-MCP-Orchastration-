@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Workload Balance - APTech ML{% endblock %}
+
+{% block content %}
+<h1 class="page-title"><i class="bi bi-bar-chart me-2"></i>Workload Balance</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value">{{ "%.0f"|format(stats.avg_tickets) }}</div>
+            <div class="label">Avg Tickets/Tech</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value text-danger">{{ stats.overloaded }}</div>
+            <div class="label">Overloaded</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value text-success">{{ stats.balanced }}</div>
+            <div class="label">Balanced</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value text-warning">{{ stats.underutilized }}</div>
+            <div class="label">Underutilized</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Technician Workload</div>
+    <div class="card-body">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Technician</th>
+                    <th>Tickets</th>
+                    <th>Avg MTTR</th>
+                    <th>Status</th>
+                    <th>Load</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                <tr>
+                    <td><strong>{{ row.dv_assigned_to }}</strong></td>
+                    <td>{{ row.tickets }}</td>
+                    <td>{{ "%.0f"|format(row.avg_mttr) if row.avg_mttr else 'N/A' }}h</td>
+                    <td>
+                        <span class="badge {% if row.status == 'Overloaded' %}bg-danger{% elif row.status == 'Balanced' %}bg-success{% else %}bg-warning{% endif %}">
+                            {{ row.status }}
+                        </span>
+                    </td>
+                    <td style="width: 200px;">
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar {% if row.status == 'Overloaded' %}bg-danger{% elif row.status == 'Balanced' %}bg-success{% else %}bg-warning{% endif %}" 
+                                 style="width: {{ (row.tickets / data[0].tickets * 100) if data else 0 }}%">
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

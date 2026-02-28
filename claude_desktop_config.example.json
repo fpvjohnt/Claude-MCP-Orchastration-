@@ -1,0 +1,106 @@
+{
+  "_comment": "Example Claude Desktop config. Adjust paths for your OS (Mac or Windows).",
+  "_mac_python_example": "/path/to/your/venv/bin/python",
+  "_windows_python_example": "C:\\path\\to\\your\\venv\\Scripts\\python.exe",
+  "mcpServers": {
+    "sql": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/sql-mcp/sql_mcp_client.py"],
+      "env": {}
+    },
+    "tableau": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/tableau-mcp/tableau_mcp_server.py"],
+      "env": {
+        "TABLEAU_SERVER": "https://your-tableau-server.com",
+        "TABLEAU_SITE": "YOUR_SITE",
+        "TABLEAU_TOKEN_NAME": "your-token-name",
+        "TABLEAU_TOKEN_VALUE": "your-token-value"
+      }
+    },
+    "tableau-desktop": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/tableau-mcp/tableau_desktop_mcp.py"],
+      "env": {}
+    },
+    "jirapull": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/jirapull-mcp/mcp_server.py"],
+      "env": {
+        "PYTHONPATH": "<REPO_PATH>/jirapull-mcp"
+      }
+    },
+    "looker-mcp": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/looker-mcp/looker_mcp_server.py"],
+      "env": {}
+    },
+    "pandas-mcp": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/pandas-mcp/server.py"],
+      "env": {}
+    },
+    "excel-mcp": {
+      "command": "<PYTHON_PATH>",
+      "args": ["excel-mcp-server", "stdio"],
+      "env": {
+        "EXCEL_FILES_PATH": "~/Desktop"
+      }
+    },
+    "endpoint-advisor": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/endpoint-advisor/endpoint_advisor_mcp.py"],
+      "env": {}
+    },
+    "r-mcp": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/r-mcp/server.py"],
+      "env": {}
+    },
+    "orchestrator": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/orchestrator/server.py"],
+      "env": {}
+    },
+    "scala-spark": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/scala-spark-mcp/server.py"],
+      "env": {
+        "JAVA_HOME": "/path/to/java17",
+        "SPARK_MASTER": "local[*]",
+        "SPARK_DRIVER_MEMORY": "4g"
+      }
+    },
+    "data-validation": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/data-validation-mcp/validation_mcp_server.py"],
+      "env": {}
+    },
+    "nvrcam": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/nvrcam-mcp/nvrcam_mcp_client.py"],
+      "env": {
+        "NVRCAM_SQL_SERVER_URL": "http://YOUR_VM_IP:8787",
+        "NVRCAM_QUERY_TIMEOUT": "120",
+        "NVRCAM_MAX_ROWS": "500"
+      }
+    },
+    "victor-db": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/victor-db-mcp/victor_db_mcp.py"],
+      "env": {
+        "SQL_SERVERS": "server1.example.com,server2.example.com",
+        "SQL_DEFAULT_SERVER": "server1.example.com",
+        "SQL_DEFAULT_DATABASE": "master"
+      }
+    },
+    "video-stream": {
+      "command": "<PYTHON_PATH>",
+      "args": ["<REPO_PATH>/video-stream-mcp/video_stream_mcp.py"],
+      "env": {
+        "VIDEO_STREAM_TIMEOUT": "8",
+        "VIDEO_STREAM_OUTPUT_DIR": "~/Desktop/camera_snapshots"
+      }
+    }
+  }
+}

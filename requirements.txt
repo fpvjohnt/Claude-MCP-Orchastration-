@@ -1,0 +1,22 @@
+# Core MCP dependencies (shared by all servers)
+mcp>=1.0.0
+httpx>=0.28.0
+uvicorn>=0.30.0
+fastmcp>=2.0.0
+
+# Data processing
+pandas>=2.0.0
+openpyxl>=3.1.0
+matplotlib>=3.7.0
+
+# HTTP / async
+aiohttp>=3.9.0
+httpx-sse>=0.4.0
+
+# Tableau
+tableauserverclient>=0.30
+
+# Jira
+jira>=3.5.0
+
+# Per-service requirements are also in each subdirectory

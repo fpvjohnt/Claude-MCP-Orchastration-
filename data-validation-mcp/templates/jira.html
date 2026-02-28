@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Jira Correlation - APTech ML{% endblock %}
+
+{% block content %}
+<h1 class="page-title"><i class="bi bi-link-45deg me-2"></i>Jira & ServiceNow Correlation</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value text-primary">{{ jira_stats.total_tickets }}</div>
+            <div class="label">Total Jira Tickets</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value text-success">{{ match_stats.both_systems }}</div>
+            <div class="label">Stores in Both Systems</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value text-warning">{{ match_stats.sn_only }}</div>
+            <div class="label">ServiceNow Only</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value text-info">{{ match_stats.jira_only }}</div>
+            <div class="label">Jira Only</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Jira Status Distribution</div>
+            <div class="card-body">
+                {% for status, count in jira_stats.status_dist.items() %}
+                <div class="d-flex justify-content-between mb-2 align-items-center">
+                    <span class="badge {% if status == 'New' %}bg-primary{% elif status == 'In Progress' %}bg-warning{% elif status == 'Done' %}bg-success{% else %}bg-secondary{% endif %}">
+                        {{ status }}
+                    </span>
+                    <span><strong>{{ count }}</strong> tickets</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Store Ticket Correlation</div>
+            <div class="card-body">
+                <canvas id="correlationChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">Top Stores by Combined Tickets</div>
+    <div class="card-body">
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Store #</th>
+                    <th>ServiceNow</th>
+                    <th>Jira</th>
+                    <th>Total</th>
+                    <th>Match</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in correlation %}
+                <tr>
+                    <td><strong>{{ row.store_num }}</strong></td>
+                    <td>{{ row.sn_tickets|int }}</td>
+                    <td>{{ row.jira_tickets|int }}</td>
+                    <td><strong>{{ row.total|int }}</strong></td>
+                    <td>
+                        {% if row.sn_tickets > 0 and row.jira_tickets > 0 %}
+                        <span class="badge bg-success">Both</span>
+                        {% elif row.sn_tickets > 0 %}
+                        <span class="badge bg-warning">SN Only</span>
+                        {% else %}
+                        <span class="badge bg-info">Jira Only</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">Recent Jira Tickets</div>
+    <div class="card-body">
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Summary</th>
+                    <th>Store</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in recent_jira %}
+                <tr>
+                    <td>{{ ticket.Summary[:60] if ticket.Summary else 'N/A' }}...</td>
+                    <td><span class="badge bg-secondary">{{ ticket['Store Number'] or 'N/A' }}</span></td>
+                    <td>
+                        <span class="badge {% if ticket.Status == 'New' %}bg-primary{% elif ticket.Status == 'In Progress' %}bg-warning{% else %}bg-secondary{% endif %}">
+                            {{ ticket.Status or 'N/A' }}
+                        </span>
+                    </td>
+                    <td class="small">{{ ticket.Created[:10] if ticket.Created else 'N/A' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('correlationChart').getContext('2d');
+const correlation = {{ correlation|tojson }};
+
+// Get top 10 stores
+const top10 = correlation.slice(0, 10);
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: top10.map(d => 'Store ' + d.store_num),
+        datasets: [{
+            label: 'ServiceNow',
+            data: top10.map(d => d.sn_tickets),
+            backgroundColor: '#3b82f6'
+        }, {
+            label: 'Jira',
+            data: top10.map(d => d.jira_tickets),
+            backgroundColor: '#22c55e'
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true }
+        }
+    }
+});
+</script>
+{% endblock %}

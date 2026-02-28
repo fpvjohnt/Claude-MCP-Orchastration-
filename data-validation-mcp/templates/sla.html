@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+
+{% block title %}SLA Breach Analysis - APTech ML{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="page-title mb-0"><i class="bi bi-exclamation-triangle me-2"></i>SLA Breach Prediction</h1>
+    <div class="btn-group" role="group">
+        <a href="?model=logistic" class="btn btn-sm {% if current_model == 'logistic' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="bi bi-graph-up me-1"></i>Logistic Regression
+        </a>
+        <a href="?model=decision_tree" class="btn btn-sm {% if current_model == 'decision_tree' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="bi bi-diagram-2 me-1"></i>Decision Tree
+        </a>
+    </div>
+</div>
+<p class="text-muted mb-4">
+    <span class="badge bg-info me-2">{{ model_name }}</span>
+    Accuracy: {{ model_accuracy }} | F1: {{ model_f1 }} | 72-hour SLA threshold
+</p>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value text-danger">{{ "%.1f"|format(stats.breach_rate) }}%</div>
+            <div class="label">Breach Rate</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value">{{ "{:,}".format(stats.total_breaches|int) }}</div>
+            <div class="label">Total Breaches</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value">{{ "%.0f"|format(stats.avg_resolution) }}h</div>
+            <div class="label">Avg Resolution Time</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="value">{{ "{:,}".format(stats.total_incidents) }}</div>
+            <div class="label">Total Incidents</div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly SLA Trends -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-calendar3 me-2"></i>Monthly SLA Performance</div>
+            <div class="card-body">
+                <canvas id="monthlyChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Summary Table -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">Monthly Performance Summary</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Total Incidents</th>
+                                <th>SLA Breaches</th>
+                                <th>Breach Rate</th>
+                                <th>Avg Resolution</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in by_month[-6:] %}
+                            <tr>
+                                <td><strong>{{ m.month }}</strong></td>
+                                <td>{{ m.total_incidents|int }}</td>
+                                <td class="text-danger">{{ m.breaches|int }}</td>
+                                <td>
+                                    <span class="{% if m.breach_rate > 70 %}text-danger{% elif m.breach_rate > 50 %}text-warning{% else %}text-success{% endif %}">
+                                        {{ "%.1f"|format(m.breach_rate) }}%
+                                    </span>
+                                </td>
+                                <td>{{ "%.0f"|format(m.avg_resolution) }}h</td>
+                                <td>
+                                    {% if loop.index > 1 %}
+                                        {% set prev = by_month[-6:][loop.index0 - 1] %}
+                                        {% if m.breach_rate > prev.breach_rate %}
+                                        <span class="text-danger"><i class="bi bi-arrow-up"></i></span>
+                                        {% elif m.breach_rate < prev.breach_rate %}
+                                        <span class="text-success"><i class="bi bi-arrow-down"></i></span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    {% else %}
+                                    <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Breach Rate by Day of Week</div>
+            <div class="card-body">
+                <canvas id="slaChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Risk Distribution (ML Prediction)</div>
+            <div class="card-body">
+                <canvas id="riskChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Daily Breakdown</div>
+            <div class="card-body">
+                {% for day, rate in by_day.items() %}
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small">{{ day }}</span>
+                        <span class="small {% if rate > 70 %}text-danger{% elif rate > 50 %}text-warning{% else %}text-success{% endif %}">
+                            <strong>{{ "%.1f"|format(rate) }}%</strong>
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar {% if rate > 70 %}bg-danger{% elif rate > 50 %}bg-warning{% else %}bg-success{% endif %}" 
+                             style="width: {{ rate }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Top Risk Factors</div>
+            <div class="card-body">
+                {% for feat in feature_importance %}
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small">{{ feat.feature }}</span>
+                        <span class="small text-primary">
+                            {% if current_model == 'logistic' %}
+                            {{ "%.3f"|format(feat.lr_importance) }}
+                            {% else %}
+                            {{ "%.3f"|format(feat.dt_importance) }}
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        {% set imp_val = feat.lr_importance if current_model == 'logistic' else feat.dt_importance %}
+                        <div class="progress-bar bg-primary" style="width: {{ (imp_val * 100)|int }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">High Risk Incidents</div>
+            <div class="card-body" style="max-height: 250px; overflow-y: auto;">
+                {% if high_risk_incidents %}
+                <table class="table table-sm small">
+                    <thead>
+                        <tr>
+                            <th>Ticket</th>
+                            <th>Technician</th>
+                            <th>Prob</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inc in high_risk_incidents %}
+                        <tr>
+                            <td>{{ inc.number[:15] if inc.number else 'N/A' }}</td>
+                            <td>{{ (inc.dv_assigned_to or 'N/A')[:12] }}</td>
+                            <td>
+                                {% if current_model == 'logistic' %}
+                                <span class="badge bg-danger">{{ "%.0f"|format(inc.lr_breach_prob * 100) }}%</span>
+                                {% else %}
+                                <span class="badge bg-danger">{{ "%.0f"|format(inc.dt_breach_prob * 100) }}%</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted small">No high-risk incidents found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header">Model Comparison</div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h6><i class="bi bi-graph-up text-primary me-2"></i>Logistic Regression</h6>
+                <ul class="small">
+                    <li>Linear classification model</li>
+                    <li>Probability-based predictions</li>
+                    <li>Better for: Overall accuracy & recall</li>
+                    <li>Accuracy: 77.0% | F1: 83.3%</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6><i class="bi bi-diagram-2 text-success me-2"></i>Decision Tree</h6>
+                <ul class="small">
+                    <li>Rule-based classification</li>
+                    <li>Interpretable decision rules</li>
+                    <li>Better for: Feature interpretability</li>
+                    <li>Accuracy: 70.3% | F1: 76.7%</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Monthly SLA Chart
+const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+const byMonth = {{ by_month|tojson }};
+
+new Chart(monthlyCtx, {
+    type: 'line',
+    data: {
+        labels: byMonth.map(d => d.month),
+        datasets: [{
+            label: 'Total Incidents',
+            data: byMonth.map(d => d.total_incidents),
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            fill: true,
+            tension: 0.3,
+            yAxisID: 'y'
+        },
+        {
+            label: 'SLA Breaches',
+            data: byMonth.map(d => d.breaches),
+            borderColor: '#ef4444',
+            backgroundColor: 'transparent',
+            tension: 0.3,
+            yAxisID: 'y'
+        },
+        {
+            label: 'Breach Rate %',
+            data: byMonth.map(d => d.breach_rate),
+            borderColor: '#f59e0b',
+            backgroundColor: 'transparent',
+            borderDash: [5, 5],
+            tension: 0.3,
+            yAxisID: 'y1'
+        }]
+    },
+    options: {
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'top' } },
+        scales: {
+            y: { type: 'linear', position: 'left', title: { display: true, text: 'Count' } },
+            y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Breach Rate %' }, max: 100 }
+        }
+    }
+});
+
+// Day of Week Chart
+const ctx = document.getElementById('slaChart').getContext('2d');
+const byDay = {{ by_day|tojson }};
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: Object.keys(byDay),
+        datasets: [{
+            label: 'Breach Rate %',
+            data: Object.values(byDay),
+            backgroundColor: Object.values(byDay).map(v => v > 70 ? '#ef4444' : (v > 50 ? '#f59e0b' : '#22c55e'))
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, max: 100 } }
+    }
+});
+
+// Risk Distribution Chart
+const riskCtx = document.getElementById('riskChart').getContext('2d');
+const riskDist = {{ risk_distribution|tojson }};
+
+new Chart(riskCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['High Risk', 'Medium Risk', 'Low Risk'],
+        datasets: [{
+            data: [riskDist['High'] || 0, riskDist['Medium'] || 0, riskDist['Low'] || 0],
+            backgroundColor: ['#ef4444', '#f59e0b', '#22c55e']
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+</script>
+{% endblock %}

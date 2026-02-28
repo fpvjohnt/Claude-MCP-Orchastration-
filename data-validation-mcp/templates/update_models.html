@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Update Models - APTech ML{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="page-title"><i class="bi bi-arrow-repeat me-2"></i>Update Models</h1>
+    <button class="btn btn-success btn-lg" onclick="runAllModels()">
+        <i class="bi bi-play-fill me-2"></i>Run All Models
+    </button>
+</div>
+
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>
+    Click on individual models to update them, or use "Run All Models" to refresh everything at once.
+    Status updates automatically every 2 seconds.
+</div>
+
+<div class="row g-4">
+    {% for model in models %}
+    <div class="col-md-3">
+        <div class="card model-update-card" id="card-{{ model.id }}">
+            <div class="card-body text-center">
+                <div class="model-icon mb-3">{{ model.icon }}</div>
+                <h5 class="card-title">{{ model.name }}</h5>
+                <p class="card-text text-muted small">{{ model.desc }}</p>
+                
+                <div class="status-indicator mb-3" id="status-{{ model.id }}">
+                    <span class="badge bg-secondary">Idle</span>
+                </div>
+                
+                <div class="last-run small text-muted mb-3" id="lastrun-{{ model.id }}">
+                    {% if status[model.id].last_run %}
+                    Last: {{ status[model.id].last_run }}
+                    {% else %}
+                    Never run
+                    {% endif %}
+                </div>
+                
+                <button class="btn btn-primary btn-sm" onclick="runModel('{{ model.id }}')" id="btn-{{ model.id }}">
+                    <i class="bi bi-play-fill"></i> Run
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-terminal me-2"></i>Execution Log
+    </div>
+    <div class="card-body">
+        <div id="execution-log" style="max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 0.85rem;">
+            <p class="text-muted">Waiting for model execution...</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .model-update-card {
+        transition: all 0.3s;
+    }
+    .model-update-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    .model-update-card.running {
+        border: 2px solid #3b82f6;
+        background: #eff6ff;
+    }
+    .model-update-card.success {
+        border: 2px solid #22c55e;
+        background: #f0fdf4;
+    }
+    .model-update-card.error {
+        border: 2px solid #ef4444;
+        background: #fef2f2;
+    }
+    .model-icon {
+        font-size: 2.5rem;
+    }
+    .status-indicator .badge {
+        padding: 8px 16px;
+        font-size: 0.8rem;
+    }
+    .log-entry {
+        padding: 4px 8px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .log-entry.success { color: #22c55e; }
+    .log-entry.error { color: #ef4444; }
+    .log-entry.running { color: #3b82f6; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const logDiv = document.getElementById('execution-log');
+let isFirstLog = true;
+
+function addLog(message, type = 'info') {
+    if (isFirstLog) {
+        logDiv.innerHTML = '';
+        isFirstLog = false;
+    }
+    const time = new Date().toLocaleTimeString();
+    const entry = document.createElement('div');
+    entry.className = `log-entry ${type}`;
+    entry.innerHTML = `<span class="text-muted">[${time}]</span> ${message}`;
+    logDiv.appendChild(entry);
+    logDiv.scrollTop = logDiv.scrollHeight;
+}
+
+function runModel(modelId) {
+    const btn = document.getElementById(`btn-${modelId}`);
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Running...';
+    
+    addLog(`Starting ${modelId} model...`, 'running');
+    
+    fetch(`/api/run-model/${modelId}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                addLog(`Error: ${data.error}`, 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-play-fill"></i> Run';
+            }
+        })
+        .catch(err => {
+            addLog(`Network error: ${err}`, 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-play-fill"></i> Run';
+        });
+}
+
+function runAllModels() {
+    addLog('Starting all models...', 'running');
+    
+    fetch('/api/run-all-models', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            addLog(`Queued ${data.models.length} models for execution`, 'running');
+        })
+        .catch(err => {
+            addLog(`Error: ${err}`, 'error');
+        });
+}
+
+function updateStatuses() {
+    fetch('/api/model-status')
+        .then(r => r.json())
+        .then(statuses => {
+            for (const [modelId, status] of Object.entries(statuses)) {
+                const card = document.getElementById(`card-${modelId}`);
+                const statusDiv = document.getElementById(`status-${modelId}`);
+                const lastRunDiv = document.getElementById(`lastrun-${modelId}`);
+                const btn = document.getElementById(`btn-${modelId}`);
+                
+                if (!card) continue;
+                
+                // Remove all status classes
+                card.classList.remove('running', 'success', 'error');
+                
+                // Update based on status
+                if (status.status === 'running') {
+                    card.classList.add('running');
+                    statusDiv.innerHTML = '<span class="badge bg-primary"><i class="bi bi-hourglass-split me-1"></i>Running</span>';
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Running...';
+                } else if (status.status === 'success') {
+                    card.classList.add('success');
+                    statusDiv.innerHTML = '<span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Success</span>';
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-play-fill"></i> Run';
+                } else if (status.status === 'error') {
+                    card.classList.add('error');
+                    statusDiv.innerHTML = `<span class="badge bg-danger" title="${status.message}"><i class="bi bi-x-circle me-1"></i>Error</span>`;
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-play-fill"></i> Retry';
+                } else {
+                    statusDiv.innerHTML = '<span class="badge bg-secondary">Idle</span>';
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-play-fill"></i> Run';
+                }
+                
+                if (status.last_run) {
+                    lastRunDiv.textContent = `Last: ${status.last_run}`;
+                }
+                
+                // Log status changes
+                if (status.message && (status.status === 'success' || status.status === 'error')) {
+                    // Only log if this is a new completion
+                    const logKey = `logged_${modelId}_${status.last_run}`;
+                    if (!window[logKey]) {
+                        window[logKey] = true;
+                        addLog(`${modelId}: ${status.message}`, status.status);
+                    }
+                }
+            }
+        });
+}
+
+// Poll for status updates every 2 seconds
+setInterval(updateStatuses, 2000);
+updateStatuses();
+</script>
+{% endblock %}

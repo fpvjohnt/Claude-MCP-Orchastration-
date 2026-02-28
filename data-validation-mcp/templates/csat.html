@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}CSAT Prediction - APTech ML{% endblock %}
+
+{% block content %}
+<h1 class="page-title"><i class="bi bi-star me-2"></i>CSAT Prediction</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="value">{{ "%.1f"|format(stats.avg_score) }}</div>
+            <div class="label">Average Score (out of 5)</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="value">{{ "%.1f"|format(stats.satisfied_pct) }}%</div>
+            <div class="label">Satisfaction Rate (4+)</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="value">{{ "{:,}".format(stats.total_surveys) }}</div>
+            <div class="label">Total Surveys</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">Response Distribution</div>
+            <div class="card-body">
+                <canvas id="csatChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Response Breakdown</div>
+            <div class="card-body">
+                {% for category, count in distribution.items() %}
+                <div class="d-flex justify-content-between mb-2 align-items-center">
+                    <span class="{% if 'Satisfied' in category|string %}text-success{% elif 'Dissatisfied' in category|string %}text-danger{% else %}text-secondary{% endif %}">
+                        {{ category }}
+                    </span>
+                    <span class="badge bg-primary">{{ count }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('csatChart').getContext('2d');
+const distribution = {{ distribution|tojson }};
+
+const colors = {
+    'Very Satisfied': '#22c55e',
+    'Satisfied': '#84cc16',
+    'Neutral': '#eab308',
+    'Dissatisfied': '#f97316',
+    'Very Dissatisfied': '#ef4444',
+    'Did Not Answer': '#94a3b8'
+};
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: Object.keys(distribution),
+        datasets: [{
+            label: 'Responses',
+            data: Object.values(distribution),
+            backgroundColor: Object.keys(distribution).map(k => colors[k] || '#6366f1')
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } }
+    }
+});
+</script>
+{% endblock %}

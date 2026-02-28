@@ -1,0 +1,4 @@
+# Victor DB MCP — Dependencies
+# Direct connection to Victor VMS SQL Server instances via pyodbc
+pyodbc>=5.0
+mcp>=1.0

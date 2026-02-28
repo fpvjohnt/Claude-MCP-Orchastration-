@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - APTech ML{% endblock %}
+
+{% block content %}
+<h1 class="page-title">ML Model Dashboard</h1>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="value">{{ "{:,}".format(stats.total_incidents) }}</div>
+                    <div class="label">Total Incidents</div>
+                </div>
+                <div class="icon" style="background: #dbeafe; color: #2563eb;">
+                    <i class="bi bi-ticket"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="value">{{ stats.total_technicians }}</div>
+                    <div class="label">Technicians</div>
+                </div>
+                <div class="icon" style="background: #dcfce7; color: #22c55e;">
+                    <i class="bi bi-people"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="value">{{ stats.total_locations }}</div>
+                    <div class="label">Locations</div>
+                </div>
+                <div class="icon" style="background: #fef3c7; color: #f59e0b;">
+                    <i class="bi bi-geo-alt"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="value">{{ "%.0f"|format(stats.avg_mttr) }}h</div>
+                    <div class="label">Avg MTTR</div>
+                </div>
+                <div class="icon" style="background: #fee2e2; color: #ef4444;">
+                    <i class="bi bi-stopwatch"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Model Cards -->
+<h4 class="mb-3">ML Models</h4>
+<div class="row g-4">
+    {% for model in models %}
+    <div class="col-md-3">
+        <a href="{{ model.route }}" class="model-card">
+            <div class="icon">{{ model.icon }}</div>
+            <h5>{{ model.name }}</h5>
+            <p>{{ model.desc }}</p>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Incident Classification - APTech ML{% endblock %}
+
+{% block content %}
+<h1 class="page-title"><i class="bi bi-tags me-2"></i>Incident Classification</h1>
+<p class="text-muted mb-4">Auto-categorize incidents using ML (83.5% accuracy)</p>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Category Distribution</div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Category Counts</div>
+            <div class="card-body">
+                {% for cat, count in distribution.items() %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>{{ cat }}</strong></span>
+                        <span class="badge bg-primary">{{ count }}</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar" style="width: {{ (count / distribution.values()|list|max * 100) if distribution else 0 }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if samples %}
+<div class="card mt-4">
+    <div class="card-header">Sample Predictions</div>
+    <div class="card-body">
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Actual</th>
+                    <th>Predicted</th>
+                    <th>Confidence</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in samples %}
+                <tr>
+                    <td>{{ row.short_description[:50] if row.short_description else 'N/A' }}...</td>
+                    <td>{{ row.actual_category }}</td>
+                    <td>{{ row.predicted_category }}</td>
+                    <td>
+                        <span class="badge {% if row.confidence > 0.7 %}bg-success{% elif row.confidence > 0.5 %}bg-warning{% else %}bg-danger{% endif %}">
+                            {{ "%.0f"|format(row.confidence * 100) }}%
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('categoryChart').getContext('2d');
+const distribution = {{ distribution|tojson }};
+
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: Object.keys(distribution),
+        datasets: [{
+            data: Object.values(distribution),
+            backgroundColor: ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#65a30d', '#0891b2', '#475569']
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+</script>
+{% endblock %}

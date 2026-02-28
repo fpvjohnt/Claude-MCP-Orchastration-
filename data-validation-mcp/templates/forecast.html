@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Incident Forecast - APTech ML{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="page-title mb-0"><i class="bi bi-graph-up me-2"></i>Incident Forecast</h1>
+    <div class="btn-group" role="group">
+        <a href="?model=lstm" class="btn btn-sm {% if current_model == 'lstm' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="bi bi-cpu me-1"></i>LSTM/RNN
+        </a>
+        <a href="?model=ensemble" class="btn btn-sm {% if current_model == 'ensemble' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="bi bi-diagram-3 me-1"></i>Ensemble
+        </a>
+    </div>
+</div>
+<p class="text-muted mb-4">
+    <span class="badge bg-info me-2">{{ model_name }}</span>
+    Combined ServiceNow + Jira Prediction ({{ accuracy }} accuracy)
+</p>
+
+<!-- Monthly Historical Trends -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-calendar3 me-2"></i>Monthly Incident Trends (Historical)</div>
+            <div class="card-body">
+                <canvas id="monthlyChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">7-Day Forecast (ServiceNow + Jira)</div>
+            <div class="card-body">
+                <canvas id="forecastChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Forecast Details</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Total</th>
+                            <th>SN</th>
+                            <th>Jira</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in data %}
+                        <tr>
+                            <td>{{ row.get('prediction_date', 'N/A')[:10] }}</td>
+                            <td><strong>{{ "%.0f"|format(row.get('predicted_total', 0)) }}</strong></td>
+                            <td class="text-primary">{{ "%.0f"|format(row.get('predicted_sn', row.get('predicted_total', 0))) }}</td>
+                            <td class="text-success">{{ "%.0f"|format(row.get('predicted_jira', 0)) }}</td>
+                            <td>
+                                <span class="badge {% if row.get('confidence') == 'high' %}bg-success{% elif row.get('confidence') == 'medium' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                    {{ row.get('confidence', 'N/A') }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Summary Table -->
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">Monthly Performance Summary</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Total</th>
+                                <th>ServiceNow</th>
+                                <th>Jira</th>
+                                <th>MTTR</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in monthly_history[-8:] %}
+                            <tr class="{% if '2026' in m.month %}table-info{% endif %}">
+                                <td><strong>{{ m.month_label }}</strong></td>
+                                <td>{{ m.incidents|int }}</td>
+                                <td class="text-primary">{{ m.sn_incidents|default(0)|int }}</td>
+                                <td class="text-success">{{ m.jira_tickets|default(0)|int }}</td>
+                                <td>{{ "%.0f"|format(m.avg_mttr|default(0)) }}h</td>
+                                <td>
+                                    {% if loop.index > 1 %}
+                                        {% set prev = monthly_history[-8:][loop.index0 - 1] %}
+                                        {% if m.incidents > prev.incidents %}
+                                        <span class="text-danger"><i class="bi bi-arrow-up"></i></span>
+                                        {% elif m.incidents < prev.incidents %}
+                                        <span class="text-success"><i class="bi bi-arrow-down"></i></span>
+                                        {% else %}
+                                        <span class="text-muted">—</span>
+                                        {% endif %}
+                                    {% else %}
+                                    <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-info mt-4">
+    <i class="bi bi-lightbulb me-2"></i>
+    {% if current_model == 'lstm' %}
+    <strong>LSTM Model:</strong> Uses Bidirectional LSTM + GRU layers to capture sequential patterns. 
+    Excellent at detecting weekly cycles and trends.
+    {% else %}
+    <strong>Ensemble Model:</strong> Combines Random Forest + Gradient Boosting. 
+    ServiceNow trends (47%) and Jira trends (29%) are the top predictors.
+    {% endif %}
+</div>
+
+<div class="card mt-3">
+    <div class="card-header">Model Comparison</div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h6><i class="bi bi-cpu text-primary me-2"></i>LSTM/RNN Model</h6>
+                <ul class="small">
+                    <li>Deep learning approach</li>
+                    <li>Bidirectional LSTM (64→32 units)</li>
+                    <li>GRU layer for pattern detection</li>
+                    <li>14-day sequence input</li>
+                    <li>Best for: Capturing cyclical patterns</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6><i class="bi bi-diagram-3 text-success me-2"></i>Ensemble Model</h6>
+                <ul class="small">
+                    <li>Traditional ML approach</li>
+                    <li>Random Forest + Gradient Boosting</li>
+                    <li>19 engineered features</li>
+                    <li>Rolling averages & lag features</li>
+                    <li>Best for: Feature interpretability</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Monthly Historical Chart
+const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+const monthlyData = {{ monthly_history|tojson }};
+
+new Chart(monthlyCtx, {
+    type: 'bar',
+    data: {
+        labels: monthlyData.map(d => d.month_label),
+        datasets: [{
+            label: 'ServiceNow',
+            data: monthlyData.map(d => d.sn_incidents || 0),
+            backgroundColor: '#3b82f6',
+        },
+        {
+            label: 'Jira',
+            data: monthlyData.map(d => d.jira_tickets || 0),
+            backgroundColor: '#22c55e',
+        }]
+    },
+    options: {
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'top' } },
+        scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Incidents' } }
+        }
+    }
+});
+
+// 7-Day Forecast Chart
+const ctx = document.getElementById('forecastChart').getContext('2d');
+const data = {{ data|tojson }};
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: data.map(d => (d.prediction_date || d.date || '').substring(5)),
+        datasets: [{
+            label: 'ServiceNow',
+            data: data.map(d => d.predicted_sn || d.predicted_total || 0),
+            backgroundColor: '#3b82f6',
+        },
+        {
+            label: 'Jira',
+            data: data.map(d => d.predicted_jira || 0),
+            backgroundColor: '#22c55e',
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true }
+        }
+    }
+});
+</script>
+{% endblock %}
