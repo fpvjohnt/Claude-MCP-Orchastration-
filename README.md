@@ -1,6 +1,10 @@
-# Claude MCP Orchestration
+# Claude Desktop MCP orchestration
 
-A collection of **15 MCP (Model Context Protocol) servers** for Claude Desktop, coordinated by a central orchestrator. These servers provide SQL querying, data analysis, visualization, Jira integration, camera/NVR monitoring, and more.
+A collection of Python services that connect Claude Desktop to operational data and analytics tools through the Model Context Protocol (MCP). The orchestrator coordinates multi-step workflows across SQL, Jira, pandas, R and reporting tools.
+
+**[Service overview](MCP_SERVICES_OVERVIEW.md) · [Setup instructions](MCP_SETUP.md) · [Orchestrator code](orchestrator/)**
+
+For example, a SQL query can feed a pandas analysis and then an Excel export. The service boundaries let each stage be configured separately. Live integrations require access to the corresponding data sources.
 
 ## Architecture
 
